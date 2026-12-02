@@ -24,32 +24,21 @@
       "additionalProperties": false,
       "properties": {
         "since": {
+          "description": "The start time",
           "format": "date-time",
           "title": "Since",
-          "type": "string",
-          "description": "The start time"
+          "type": "string"
         },
         "until": {
+          "description": "The end time",
           "format": "date-time",
           "title": "Until",
-          "type": "string",
-          "description": "The end time"
+          "type": "string"
         },
         "timezone": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/TimezoneInfo"
-            }
-          ],
+          "$ref": "#/$defs/TimezoneInfo",
           "default": null,
           "title": "Timezone"
-        },
-        "time_format": {
-          "default": "%d %b %Y %H:%M:%S",
-          "title": "Time Format",
-          "type": "string",
-          "description": "The time format",
-          "ecoscope:advanced": true
         }
       },
       "required": [
@@ -65,8 +54,8 @@
       "properties": {
         "data_source": {
           "$ref": "#/$defs/EarthRangerConnection",
-          "title": "",
-          "description": "Select one of your configured data sources."
+          "description": "Select one of your configured data sources.",
+          "title": ""
         }
       },
       "required": [
@@ -80,8 +69,8 @@
       "properties": {
         "data_source": {
           "$ref": "#/$defs/GoogleEarthEngineConnection",
-          "title": "",
-          "description": "Select one of your configured data sources."
+          "description": "Select one of your configured data sources.",
+          "title": ""
         }
       },
       "required": [
@@ -119,8 +108,8 @@
               "$ref": "#/$defs/CalendarPreviousPeriod"
             }
           ],
-          "title": "Offset",
-          "description": "How to compute the start of the comparison period."
+          "description": "How to compute the start of the comparison period.",
+          "title": "Offset"
         }
       },
       "required": [
@@ -135,17 +124,14 @@
         "option": {
           "anyOf": [
             {
+              "$ref": "#/$defs/ERSpatialFeatureGroupOverlayOption"
+            },
+            {
               "$ref": "#/$defs/LandDxOverlayOption"
-            },
-            {
-              "$ref": "#/$defs/ERSpatialFeatureOverlayOption"
-            },
-            {
-              "$ref": "#/$defs/LocalFileOverlayOption"
             }
           ],
-          "title": "Option",
-          "description": "Select the overlay source to display on maps."
+          "description": "Select the overlay source to display on maps.",
+          "title": "Option"
         }
       },
       "required": [
@@ -159,45 +145,45 @@
       "properties": {
         "min_length_meters": {
           "default": 0.001,
-          "title": "Min Length Meters",
-          "type": "number",
           "description": "Minimum segment length in meters.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Min Length Meters",
+          "type": "number"
         },
         "max_length_meters": {
           "default": 5000,
-          "title": "Max Length Meters",
-          "type": "number",
           "description": "Maximum segment length in meters.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Max Length Meters",
+          "type": "number"
         },
         "min_time_secs": {
           "default": 1,
-          "title": "Min Time Secs",
-          "type": "number",
           "description": "Minimum segment duration in seconds.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Min Time Secs",
+          "type": "number"
         },
         "max_time_secs": {
           "default": 21600,
-          "title": "Max Time Secs",
-          "type": "number",
           "description": "Maximum segment duration in seconds.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Max Time Secs",
+          "type": "number"
         },
         "min_speed_kmhr": {
           "default": 0.01,
-          "title": "Min Speed Kmhr",
-          "type": "number",
           "description": "Minimum segment speed in km/h.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Min Speed Kmhr",
+          "type": "number"
         },
         "max_speed_kmhr": {
           "default": 9.0,
-          "title": "Max Speed Kmhr",
-          "type": "number",
           "description": "Maximum segment speed in km/h.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Max Speed Kmhr",
+          "type": "number"
         }
       },
       "type": "object",
@@ -209,10 +195,10 @@
       "properties": {
         "expansion_factor": {
           "default": 1.5,
-          "title": "Expansion Factor",
-          "type": "number",
           "description": "Factor to expand the bounding box (e.g., 1.2 = 20% larger)",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Expansion Factor",
+          "type": "number"
         }
       },
       "required": [],
@@ -225,6 +211,8 @@
         "step_length": {
           "anyOf": [
             {
+              "exclusiveMaximum": 100000,
+              "exclusiveMinimum": 500,
               "type": "integer"
             },
             {
@@ -232,34 +220,13 @@
             }
           ],
           "default": 2000,
-          "title": "Step Length",
-          "description": "Mean step length, used as the resolution if `resolution` is None.",
-          "ecoscope:advanced": true
+          "description": "Cell size in metres when `resolution` is empty.",
+          "ecoscope:advanced": true,
+          "title": "Step Length"
         }
       },
       "required": [],
       "type": "object",
-      "title": ""
-    },
-    "logo_path": {
-      "additionalProperties": false,
-      "properties": {
-        "input_method": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/DownloadFile"
-            },
-            {
-              "$ref": "#/$defs/LocalFile"
-            }
-          ],
-          "default": null,
-          "title": "Input Method",
-          "description": "How to obtain the file: download from a URL or use a local file path"
-        }
-      },
-      "type": "object",
-      "required": [],
       "title": ""
     }
   },
@@ -319,6 +286,7 @@
       "type": "object"
     },
     "CalendarPreviousPeriod": {
+      "description": "Start the comparison period on a chosen date.",
       "properties": {
         "since": {
           "description": "Select the start date for the comparison period.",
@@ -334,6 +302,7 @@
       "type": "object"
     },
     "CustomPreviousPeriod": {
+      "description": "Start the comparison period this long before the current period starts.",
       "properties": {
         "years": {
           "default": 0,
@@ -375,6 +344,7 @@
       "type": "object"
     },
     "PresetPreviousPeriod": {
+      "description": "Start the comparison period a named length before the current period starts.",
       "properties": {
         "preset": {
           "default": "1 month back",
@@ -393,69 +363,33 @@
       "title": "Preset",
       "type": "object"
     },
-    "ERSpatialFeatureOverlayOption": {
-      "description": "Overlay one or more EarthRanger spatial feature layers.",
+    "ERSpatialFeatureGroupOverlayOption": {
+      "description": "Overlay one or more EarthRanger spatial feature groups.",
       "properties": {
-        "layers": {
-          "description": "One or more EarthRanger feature layers. Each entry specifies what to load (featureset / type / id) and optional style overrides.",
+        "spatial_feature_groups": {
+          "description": "EarthRanger spatial feature groups to display on the maps.",
           "items": {
-            "$ref": "#/$defs/SpatialFeatureLayer"
+            "type": "string"
           },
-          "title": "Layers",
+          "minItems": 1,
+          "title": "Spatial Feature Groups",
+          "type": "array"
+        },
+        "style": {
+          "default": [],
+          "description": "Optional: override how the features are rendered. Leave empty to keep the colours set in EarthRanger.",
+          "items": {
+            "$ref": "#/$defs/LayerStyle"
+          },
+          "maxItems": 1,
+          "title": "Style",
           "type": "array"
         }
       },
       "required": [
-        "layers"
+        "spatial_feature_groups"
       ],
-      "title": "EarthRanger Spatial Feature",
-      "type": "object"
-    },
-    "FeatureIdQuery": {
-      "description": "Load a single spatial feature by its EarthRanger UUID.",
-      "properties": {
-        "feature_id": {
-          "description": "UUID of a specific spatial feature available on EarthRanger.",
-          "title": "Feature Id",
-          "type": "string"
-        }
-      },
-      "required": [
-        "feature_id"
-      ],
-      "title": "Feature ID",
-      "type": "object"
-    },
-    "FeatureSetQuery": {
-      "description": "Load all features from a named EarthRanger featureset.",
-      "properties": {
-        "featureset_name": {
-          "description": "Display name of the featureset exactly as it appears in EarthRanger e.g. 'Boundaries'.",
-          "minLength": 1,
-          "title": "Featureset Name",
-          "type": "string"
-        }
-      },
-      "required": [
-        "featureset_name"
-      ],
-      "title": "Feature Set",
-      "type": "object"
-    },
-    "FeatureTypeQuery": {
-      "description": "Load all features of a given type across EarthRanger featuresets.",
-      "properties": {
-        "feature_type": {
-          "description": "Feature type name as shown in EarthRanger e.g. 'Conservancy'.",
-          "minLength": 1,
-          "title": "Feature Type",
-          "type": "string"
-        }
-      },
-      "required": [
-        "feature_type"
-      ],
-      "title": "Feature Type",
+      "title": "EarthRanger Spatial Feature Groups",
       "type": "object"
     },
     "LandDxOverlayOption": {
@@ -529,77 +463,6 @@
       "title": "",
       "type": "object"
     },
-    "LocalFileOverlayOption": {
-      "description": "Overlay features loaded from one or more local geospatial files.",
-      "properties": {
-        "files": {
-          "description": "One or more local GeoJSON / GeoPackage / GeoParquet files. Each file (or split group within a file) becomes its own styled layer.",
-          "items": {
-            "$ref": "#/$defs/LocalSpatialLayer"
-          },
-          "title": "Files",
-          "type": "array"
-        }
-      },
-      "required": [
-        "files"
-      ],
-      "title": "Custom Local File",
-      "type": "object"
-    },
-    "LocalSpatialLayer": {
-      "description": "A single local-file map layer: what to read and how to render it.",
-      "properties": {
-        "file_path": {
-          "default": "",
-          "description": "Path to the geospatial file.",
-          "ecoscope:advanced": true,
-          "title": "File Path",
-          "type": "string"
-        },
-        "layer": {
-          "default": null,
-          "description": "Layer name within a GeoPackage file. Only required when the file contains multiple layers.",
-          "ecoscope:advanced": true,
-          "title": "Layer",
-          "type": "string"
-        },
-        "split_by": {
-          "default": null,
-          "description": "Optional: split a single file into one map layer per distinct value of this column.",
-          "ecoscope:advanced": true,
-          "title": "Split By",
-          "type": "string"
-        },
-        "group_by": {
-          "default": "",
-          "description": "Column used to group features in the legend e.g. 'name', 'category'.",
-          "ecoscope:advanced": true,
-          "title": "Group By",
-          "type": "string"
-        },
-        "legend_title": {
-          "default": "",
-          "description": "Label shown in the map legend e.g. 'Park Boundary'.",
-          "ecoscope:advanced": true,
-          "title": "Legend Title",
-          "type": "string"
-        },
-        "style": {
-          "default": null,
-          "description": "Optional: Customise how features are rendered on the map.",
-          "ecoscope:advanced": true,
-          "items": {
-            "$ref": "#/$defs/LayerStyle"
-          },
-          "maxLength": 1,
-          "title": "Style",
-          "type": "array"
-        }
-      },
-      "title": "Local Spatial File",
-      "type": "object"
-    },
     "PointStyle": {
       "properties": {
         "color": {
@@ -655,93 +518,6 @@
       },
       "title": "",
       "type": "object"
-    },
-    "SpatialFeatureLayer": {
-      "description": "A single EarthRanger map layer: what to load and how to render it.",
-      "properties": {
-        "query": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FeatureSetQuery"
-            },
-            {
-              "$ref": "#/$defs/FeatureTypeQuery"
-            },
-            {
-              "$ref": "#/$defs/FeatureIdQuery"
-            }
-          ],
-          "description": "What to load from EarthRanger for this layer.",
-          "title": "Query"
-        },
-        "style": {
-          "default": [],
-          "description": "Optional: Override how EarthRanger spatial features are rendered on the map.",
-          "items": {
-            "$ref": "#/$defs/LayerStyle"
-          },
-          "maxItems": 1,
-          "title": "Style",
-          "type": "array"
-        },
-        "group_by": {
-          "default": "type_name",
-          "description": "Column used to group features in this layer's legend.",
-          "ecoscope:advanced": true,
-          "oneOf": [
-            {
-              "const": "type_name",
-              "title": "Feature Type"
-            },
-            {
-              "const": "title",
-              "title": "Feature Name"
-            }
-          ],
-          "title": "Group By",
-          "type": "string"
-        },
-        "legend_title": {
-          "default": "",
-          "description": "Label shown in this layer's legend e.g. 'Park Boundary'.",
-          "ecoscope:advanced": true,
-          "title": "Legend Title",
-          "type": "string"
-        }
-      },
-      "required": [
-        "query"
-      ],
-      "title": "Spatial Feature Layer",
-      "type": "object"
-    },
-    "DownloadFile": {
-      "properties": {
-        "url": {
-          "description": "URL to download a file",
-          "title": "URL",
-          "type": "string"
-        }
-      },
-      "required": [
-        "url"
-      ],
-      "title": "Download from URL",
-      "type": "object"
-    },
-    "LocalFile": {
-      "properties": {
-        "file_path": {
-          "description": "Path to a local file",
-          "title": "Local file path",
-          "type": "string"
-        }
-      },
-      "required": [
-        "file_path"
-      ],
-      "title": "Use local file",
-      "type": "object"
     }
   },
   "uiSchema": {
@@ -755,8 +531,7 @@
       "ui:order": [
         "since",
         "until",
-        "timezone",
-        "time_format"
+        "timezone"
       ]
     },
     "custom_trajs_filter": {
@@ -779,8 +554,7 @@
       "map_overlay",
       "custom_trajs_filter",
       "zoom_to_envelope",
-      "generate_mean_speed_raster",
-      "logo_path"
+      "generate_mean_speed_raster"
     ]
   },
   "additionalProperties": false
