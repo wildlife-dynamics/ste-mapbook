@@ -24,23 +24,19 @@
       "additionalProperties": false,
       "properties": {
         "since": {
+          "description": "The start time",
           "format": "date-time",
           "title": "Since",
-          "type": "string",
-          "description": "The start time"
+          "type": "string"
         },
         "until": {
+          "description": "The end time",
           "format": "date-time",
           "title": "Until",
-          "type": "string",
-          "description": "The end time"
+          "type": "string"
         },
         "timezone": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/TimezoneInfo"
-            }
-          ],
+          "$ref": "#/$defs/TimezoneInfo",
           "default": null,
           "title": "Timezone"
         }
@@ -58,8 +54,8 @@
       "properties": {
         "data_source": {
           "$ref": "#/$defs/EarthRangerConnection",
-          "title": "",
-          "description": "Select one of your configured data sources."
+          "description": "Select one of your configured data sources.",
+          "title": ""
         }
       },
       "required": [
@@ -73,8 +69,8 @@
       "properties": {
         "data_source": {
           "$ref": "#/$defs/GoogleEarthEngineConnection",
-          "title": "",
-          "description": "Select one of your configured data sources."
+          "description": "Select one of your configured data sources.",
+          "title": ""
         }
       },
       "required": [
@@ -135,8 +131,8 @@
                   "$ref": "#/$defs/CalendarPreviousPeriod"
                 }
               ],
-              "title": "Offset",
-              "description": "Choose how to calculate the comparison period's Start Date. In every mode, the comparison period ends on your selected time range's Start Date (so it never overlaps with the current period) \u2014 only the Start Date changes."
+              "description": "Choose how to calculate the comparison period's Start Date. In every mode, the comparison period ends on your selected time range's Start Date (so it never overlaps with the current period) \u2014 only the Start Date changes.",
+              "title": "Offset"
             }
           },
           "required": [
@@ -164,8 +160,8 @@
                   "$ref": "#/$defs/LandDxOverlayOption"
                 }
               ],
-              "title": "Option",
-              "description": "Select the overlay source to display on maps."
+              "description": "Select the overlay source to display on maps.",
+              "title": "Option"
             }
           },
           "required": [
@@ -186,45 +182,45 @@
           "properties": {
             "min_length_meters": {
               "default": 0.001,
-              "title": "Minimum Segment Length (m)",
-              "type": "number",
               "description": "Discard segments shorter than this distance. Helps remove GPS noise and stationary fixes.",
-              "ecoscope:advanced": true
+              "ecoscope:advanced": true,
+              "title": "Minimum Segment Length (m)",
+              "type": "number"
             },
             "max_length_meters": {
               "default": 5000,
-              "title": "Maximum Segment Length (m)",
-              "type": "number",
               "description": "Discard segments longer than this distance. Helps remove unrealistic long-distance jumps.",
-              "ecoscope:advanced": true
+              "ecoscope:advanced": true,
+              "title": "Maximum Segment Length (m)",
+              "type": "number"
             },
             "min_time_secs": {
               "default": 1,
-              "title": "Minimum Segment Duration (s)",
-              "type": "number",
               "description": "Discard segments with a duration shorter than this (in seconds).",
-              "ecoscope:advanced": true
+              "ecoscope:advanced": true,
+              "title": "Minimum Segment Duration (s)",
+              "type": "number"
             },
             "max_time_secs": {
               "default": 21600,
-              "title": "Maximum Segment Duration (s)",
-              "type": "number",
               "description": "Discard segments with a duration longer than this (in seconds). Default is 6 hours (21,600 s).",
-              "ecoscope:advanced": true
+              "ecoscope:advanced": true,
+              "title": "Maximum Segment Duration (s)",
+              "type": "number"
             },
             "min_speed_kmhr": {
               "default": 0.01,
-              "title": "Minimum Speed (km/h)",
-              "type": "number",
               "description": "Discard segments where average speed falls below this value.",
-              "ecoscope:advanced": true
+              "ecoscope:advanced": true,
+              "title": "Minimum Speed (km/h)",
+              "type": "number"
             },
             "max_speed_kmhr": {
               "default": 9.0,
-              "title": "Maximum Speed (km/h)",
-              "type": "number",
               "description": "Discard segments where average speed exceeds this value. For elephants, 9 km/h is a sensible ceiling.",
-              "ecoscope:advanced": true
+              "ecoscope:advanced": true,
+              "title": "Maximum Speed (km/h)",
+              "type": "number"
             }
           },
           "type": "object",
@@ -243,10 +239,10 @@
           "properties": {
             "expansion_factor": {
               "default": 1.5,
-              "title": "Expansion Factor",
-              "type": "number",
               "description": "Factor to expand the bounding box (e.g., 1.2 = 20% larger)",
-              "ecoscope:advanced": true
+              "ecoscope:advanced": true,
+              "title": "Expansion Factor",
+              "type": "number"
             }
           },
           "required": [],
@@ -275,9 +271,9 @@
                 }
               ],
               "default": 2000,
-              "title": "Step Length (m)",
               "description": "Sets the pixel (cell) size of the mean speed raster, in meters. Smaller values produce a more detailed raster but take longer to generate and produce larger files; larger values produce a coarser raster. Enter a fixed value (default 2000 m), or choose \"Auto\" to let the system use the average distance between consecutive GPS fixes instead.",
-              "ecoscope:advanced": true
+              "ecoscope:advanced": true,
+              "title": "Step Length (m)"
             }
           },
           "required": [],
@@ -343,6 +339,7 @@
       "type": "object"
     },
     "CalendarPreviousPeriod": {
+      "description": "Start the comparison period on a chosen date.",
       "properties": {
         "since": {
           "description": "Pick the exact Start Date for the comparison period.",
@@ -358,6 +355,7 @@
       "type": "object"
     },
     "CustomPreviousPeriod": {
+      "description": "Manually set how far back the comparison period's Start Date should be, counted backward from your time range's start date. For example, the default (Months = 1) creates a comparison period covering the month immediately before your report's start date.",
       "properties": {
         "years": {
           "title": "Years",
@@ -385,10 +383,10 @@
         }
       },
       "title": "Custom",
-      "type": "object",
-      "description": "Manually set how far back the comparison period's Start Date should be, counted backward from your time range's start date. For example, the default (Months = 1) creates a comparison period covering the month immediately before your report's start date."
+      "type": "object"
     },
     "PresetPreviousPeriod": {
+      "description": "Start the comparison period a named length before the current period starts.",
       "properties": {
         "preset": {
           "default": "Same as current period",

@@ -24,23 +24,19 @@
       "additionalProperties": false,
       "properties": {
         "since": {
+          "description": "The start time",
           "format": "date-time",
           "title": "Since",
-          "type": "string",
-          "description": "The start time"
+          "type": "string"
         },
         "until": {
+          "description": "The end time",
           "format": "date-time",
           "title": "Until",
-          "type": "string",
-          "description": "The end time"
+          "type": "string"
         },
         "timezone": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/TimezoneInfo"
-            }
-          ],
+          "$ref": "#/$defs/TimezoneInfo",
           "default": null,
           "title": "Timezone"
         }
@@ -58,8 +54,8 @@
       "properties": {
         "data_source": {
           "$ref": "#/$defs/EarthRangerConnection",
-          "title": "",
-          "description": "Select one of your configured data sources."
+          "description": "Select one of your configured data sources.",
+          "title": ""
         }
       },
       "required": [
@@ -73,8 +69,8 @@
       "properties": {
         "data_source": {
           "$ref": "#/$defs/GoogleEarthEngineConnection",
-          "title": "",
-          "description": "Select one of your configured data sources."
+          "description": "Select one of your configured data sources.",
+          "title": ""
         }
       },
       "required": [
@@ -112,8 +108,8 @@
               "$ref": "#/$defs/CalendarPreviousPeriod"
             }
           ],
-          "title": "Offset",
-          "description": "How to compute the start of the comparison period."
+          "description": "How to compute the start of the comparison period.",
+          "title": "Offset"
         }
       },
       "required": [
@@ -134,8 +130,8 @@
               "$ref": "#/$defs/LandDxOverlayOption"
             }
           ],
-          "title": "Option",
-          "description": "Select the overlay source to display on maps."
+          "description": "Select the overlay source to display on maps.",
+          "title": "Option"
         }
       },
       "required": [
@@ -149,45 +145,45 @@
       "properties": {
         "min_length_meters": {
           "default": 0.001,
-          "title": "Min Length Meters",
-          "type": "number",
           "description": "Minimum segment length in meters.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Min Length Meters",
+          "type": "number"
         },
         "max_length_meters": {
           "default": 5000,
-          "title": "Max Length Meters",
-          "type": "number",
           "description": "Maximum segment length in meters.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Max Length Meters",
+          "type": "number"
         },
         "min_time_secs": {
           "default": 1,
-          "title": "Min Time Secs",
-          "type": "number",
           "description": "Minimum segment duration in seconds.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Min Time Secs",
+          "type": "number"
         },
         "max_time_secs": {
           "default": 21600,
-          "title": "Max Time Secs",
-          "type": "number",
           "description": "Maximum segment duration in seconds.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Max Time Secs",
+          "type": "number"
         },
         "min_speed_kmhr": {
           "default": 0.01,
-          "title": "Min Speed Kmhr",
-          "type": "number",
           "description": "Minimum segment speed in km/h.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Min Speed Kmhr",
+          "type": "number"
         },
         "max_speed_kmhr": {
           "default": 9.0,
-          "title": "Max Speed Kmhr",
-          "type": "number",
           "description": "Maximum segment speed in km/h.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Max Speed Kmhr",
+          "type": "number"
         }
       },
       "type": "object",
@@ -199,10 +195,10 @@
       "properties": {
         "expansion_factor": {
           "default": 1.5,
-          "title": "Expansion Factor",
-          "type": "number",
           "description": "Factor to expand the bounding box (e.g., 1.2 = 20% larger)",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": "Expansion Factor",
+          "type": "number"
         }
       },
       "required": [],
@@ -224,9 +220,9 @@
             }
           ],
           "default": 2000,
-          "title": "Step Length",
-          "description": "Mean step length, used as the resolution if `resolution` is None.",
-          "ecoscope:advanced": true
+          "description": "Cell size in metres when `resolution` is empty.",
+          "ecoscope:advanced": true,
+          "title": "Step Length"
         }
       },
       "required": [],
@@ -290,6 +286,7 @@
       "type": "object"
     },
     "CalendarPreviousPeriod": {
+      "description": "Start the comparison period on a chosen date.",
       "properties": {
         "since": {
           "description": "Select the start date for the comparison period.",
@@ -305,6 +302,7 @@
       "type": "object"
     },
     "CustomPreviousPeriod": {
+      "description": "Start the comparison period this long before the current period starts.",
       "properties": {
         "years": {
           "default": 0,
@@ -346,6 +344,7 @@
       "type": "object"
     },
     "PresetPreviousPeriod": {
+      "description": "Start the comparison period a named length before the current period starts.",
       "properties": {
         "preset": {
           "default": "1 month back",

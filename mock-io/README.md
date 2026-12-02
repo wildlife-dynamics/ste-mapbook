@@ -7,7 +7,7 @@ Synthetic example returns for the IO tasks, used by the `mock_io` test cases in
 | File | Mocks |
 |---|---|
 | `get-subjectgroup-observations.example-return.parquet` | `ecoscope.platform.tasks.io.get_subjectgroup_observations` |
-| `compute-seasons-from-ndvi.example-return.parquet` | `ecoscope_workflows_ext_ste.tasks.io.compute_seasons_from_ndvi` |
+| `compute-seasons-from-ndvi.example-return.parquet` | `ecoscope_workflows_ext_custom.tasks.io.compute_seasons_from_ndvi` |
 
 ## Observations
 
@@ -31,9 +31,8 @@ NDVI on Earth Engine. Same shape as `ecoscope.analysis.seasons.seasonal_windows`
 returns: `start`, `end` (UTC) and `season`, indexed by `unique_season`. Every
 mock fix falls inside a window, and the labels match the spec's Dry/Wet colours.
 
-`compute_seasons_from_ndvi` is only mocked once ext-ste registers it as an IO
-task (`@register(tags=["io"])`); until then the workflow still calls Earth Engine
-and this file is unused.
+`compute_seasons_from_ndvi` is registered as an IO task in ext-custom, so mock
+runs use this file instead of calling Earth Engine.
 
 ## Regenerating
 

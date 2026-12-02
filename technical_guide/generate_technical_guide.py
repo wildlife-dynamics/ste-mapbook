@@ -137,7 +137,7 @@ def build():
         sp(8),
         hr(),
         p("Elephant Movescape Analysis — Methodology &amp; Calculation Reference", META),
-        p(f"Version 1.3  ·  Generated {date.today().strftime('%B %d, %Y')}", META),
+        p(f"Version 1.4  ·  Generated {date.today().strftime('%B %d, %Y')}", META),
         hr(),
         PageBreak(),
     ]
@@ -623,9 +623,10 @@ def build():
 
         h3("ETD calculation per season"),
         p(
-            "<code>calculate_seasonal_home_range</code> groups the labelled "
-            "trajectories by <code>season</code> and runs an ETD calculation for "
-            "each season group. Only the <b>99.9th percentile</b> contour is "
+            "<code>call_home_range_from_args</code> (ecoscope-platform) groups the "
+            "labelled trajectories by <code>season</code> (<code>groupby_cols</code>) "
+            "and runs an ETD calculation for each season group, with the settings "
+            "from <code>set_home_range_args</code>. Only the <b>99.9th percentile</b> contour is "
             "extracted, giving a near-total home range boundary per season. "
             "Cell size is auto-scaled for each season independently."
         ),
@@ -839,7 +840,7 @@ def build():
         h2("9.3 Previous Period Logic"),
         p(
             "The previous period is determined by "
-            "<code>flexible_previous_period</code>. In every mode, the comparison "
+            "<code>get_previous_period</code>. In every mode, the comparison "
             "period's <b>End Date</b> is fixed to the current time range's Start Date "
             "(so the two periods never overlap) — only the Start Date calculation "
             "differs. There are three modes:"
@@ -873,9 +874,9 @@ def build():
         table(
             [
                 ["Package",                       "Version",              "Role"],
-                ["ecoscope-platform",              "==2.25.3",             "Core task library and workflow engine, including the map layer, draw_map and set_base_maps tasks (replaces ecoscope-workflows-core / -ext-ecoscope / -ext-big-life)"],
-                ["ecoscope-workflows-ext-custom",  "0.1.4.*",              "Custom STE utility tasks"],
-                ["ecoscope-workflows-ext-ste",     "0.0.24.*",             "STE-specific tasks (mapbook, seasonal analysis, map overlay, previous period)"],
+                ["ecoscope-platform",              "==2.42.1",             "Core task library and workflow engine, including the map layer, draw_map, set_base_maps and grouped home range tasks (replaces ecoscope-workflows-core / -ext-ecoscope / -ext-big-life)"],
+                ["ecoscope-workflows-ext-custom",  "0.2.4.*",              "Shared tasks: seasons, previous period, map layers and view state, colours, cover page and Word assembly"],
+                ["ecoscope-workflows-ext-ste",     "0.0.37.*",             "STE-specific tasks (mapbook pages, map overlay, MCP, segment filter)"],
                 ["pydeck",                         "0.9.2",                "Renders the interactive DeckGL maps"],
                 ["opentelemetry-sdk",              ">=1.20.0, &lt;2.0.0",  "Workflow run telemetry/observability instrumentation"],
             ],

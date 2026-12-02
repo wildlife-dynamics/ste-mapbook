@@ -11,7 +11,11 @@ from ecoscope.platform.tasks.analysis import (
 from ecoscope.platform.tasks.analysis import (
     dataframe_column_sum as dataframe_column_sum,
 )
+from ecoscope.platform.tasks.config import (
+    call_home_range_from_args as call_home_range_from_args,
+)
 from ecoscope.platform.tasks.config import prefix_string_var as prefix_string_var
+from ecoscope.platform.tasks.config import set_home_range_args as set_home_range_args
 from ecoscope.platform.tasks.config import set_string_var as set_string_var
 from ecoscope.platform.tasks.config import set_workflow_details as set_workflow_details
 from ecoscope.platform.tasks.filter import (
@@ -63,59 +67,93 @@ from ecoscope.platform.tasks.transformation import (
     apply_classification as apply_classification,
 )
 from ecoscope.platform.tasks.transformation import apply_color_map as apply_color_map
+from ecoscope.platform.tasks.transformation import assign_value as assign_value
 from ecoscope.platform.tasks.transformation import (
     classify_is_night as classify_is_night,
 )
 from ecoscope.platform.tasks.transformation import (
+    concat_dataframes as concat_dataframes,
+)
+from ecoscope.platform.tasks.transformation import (
+    convert_column_values_to_string as convert_column_values_to_string,
+)
+from ecoscope.platform.tasks.transformation import (
     convert_values_to_timezone as convert_values_to_timezone,
 )
+from ecoscope.platform.tasks.transformation import filter_df as filter_df
 from ecoscope.platform.tasks.transformation import map_columns as map_columns
+from ecoscope.platform.tasks.transformation import map_values as map_values
 from ecoscope.platform.tasks.transformation import (
     map_values_with_unit as map_values_with_unit,
 )
 from ecoscope.platform.tasks.transformation import sort_values as sort_values
+from ecoscope_workflows_ext_custom.tasks.analysis import (
+    generate_ecograph_gdf as generate_ecograph_gdf,
+)
+from ecoscope_workflows_ext_custom.tasks.config import get_duration as get_duration
+from ecoscope_workflows_ext_custom.tasks.config import (
+    get_previous_period as get_previous_period,
+)
+from ecoscope_workflows_ext_custom.tasks.io import (
+    compute_seasons_from_ndvi as compute_seasons_from_ndvi,
+)
 from ecoscope_workflows_ext_custom.tasks.io import html_to_png as html_to_png
+from ecoscope_workflows_ext_custom.tasks.results import (
+    combine_docx_files as combine_docx_files,
+)
+from ecoscope_workflows_ext_custom.tasks.results import (
+    combine_map_layers_pydeck as combine_map_layers_pydeck,
+)
+from ecoscope_workflows_ext_custom.tasks.results import (
+    create_context_page as create_context_page,
+)
+from ecoscope_workflows_ext_custom.tasks.results import (
+    prepare_cover_metadata as prepare_cover_metadata,
+)
+from ecoscope_workflows_ext_custom.tasks.results import (
+    view_state_from_gdf_pydeck as view_state_from_gdf_pydeck,
+)
+from ecoscope_workflows_ext_custom.tasks.skip import maybe_skip_file as maybe_skip_file
+from ecoscope_workflows_ext_custom.tasks.spatial_ops import envelope_gdf as envelope_gdf
 from ecoscope_workflows_ext_custom.tasks.spatial_ops import (
     reproject_gdf as reproject_gdf,
+)
+from ecoscope_workflows_ext_custom.tasks.transformation import (
+    add_rgba_from_hex as add_rgba_from_hex,
+)
+from ecoscope_workflows_ext_custom.tasks.transformation import (
+    add_status_color_columns as add_status_color_columns,
+)
+from ecoscope_workflows_ext_custom.tasks.transformation import (
+    create_seasonal_labels as create_seasonal_labels,
 )
 from ecoscope_workflows_ext_custom.tasks.transformation import (
     format_text_column as format_text_column,
 )
 from ecoscope_workflows_ext_custom.tasks.transformation import (
+    get_first_column_value as get_first_column_value,
+)
+from ecoscope_workflows_ext_custom.tasks.transformation import (
+    round_off_values as round_off_values,
+)
+from ecoscope_workflows_ext_custom.tasks.transformation import (
+    sanitize_string as sanitize_string,
+)
+from ecoscope_workflows_ext_custom.tasks.transformation import (
+    select_columns as select_columns,
+)
+from ecoscope_workflows_ext_custom.tasks.transformation import (
     to_quantity as to_quantity,
 )
-from ecoscope_workflows_ext_ste.tasks.filter import filter_rows as filter_rows
-from ecoscope_workflows_ext_ste.tasks.filter import (
-    flexible_previous_period as flexible_previous_period,
-)
-from ecoscope_workflows_ext_ste.tasks.filter import get_duration as get_duration
-from ecoscope_workflows_ext_ste.tasks.io import (
-    compute_seasons_from_ndvi as compute_seasons_from_ndvi,
-)
 from ecoscope_workflows_ext_ste.tasks.io import load_mapbook_file as load_mapbook_file
-from ecoscope_workflows_ext_ste.tasks.io._seasons import (
-    create_seasonal_labels as create_seasonal_labels,
-)
 from ecoscope_workflows_ext_ste.tasks.landdx import (
     select_map_overlay as select_map_overlay,
-)
-from ecoscope_workflows_ext_ste.tasks.reporting import (
-    create_context_page as create_context_page,
 )
 from ecoscope_workflows_ext_ste.tasks.reporting import (
     create_mapbook_context as create_mapbook_context,
 )
 from ecoscope_workflows_ext_ste.tasks.reporting import (
-    merge_docx_documents as merge_docx_documents,
-)
-from ecoscope_workflows_ext_ste.tasks.reporting import (
-    prepare_cover_metadata as prepare_cover_metadata,
-)
-from ecoscope_workflows_ext_ste.tasks.reporting import (
     render_mapbook_page as render_mapbook_page,
-)
-from ecoscope_workflows_ext_ste.tasks.results import (
-    generate_ecograph_gdf as generate_ecograph_gdf,
 )
 from ecoscope_workflows_ext_ste.tasks.skip import (
     groupbykey_complete as groupbykey_complete,
@@ -123,50 +161,9 @@ from ecoscope_workflows_ext_ste.tasks.skip import (
 from ecoscope_workflows_ext_ste.tasks.skip import (
     groupbykey_keep_skips as groupbykey_keep_skips,
 )
-from ecoscope_workflows_ext_ste.tasks.skip import skip_file as skip_file
 from ecoscope_workflows_ext_ste.tasks.skip import skip_toggle as skip_toggle
 from ecoscope_workflows_ext_ste.tasks.spatial_operations import (
-    calculate_elliptical_time_density_grouped as calculate_elliptical_time_density_grouped,
-)
-from ecoscope_workflows_ext_ste.tasks.spatial_operations import (
-    combine_deckgl_map_layers as combine_deckgl_map_layers,
-)
-from ecoscope_workflows_ext_ste.tasks.spatial_operations import (
     compute_minimum_convex_polygon as compute_minimum_convex_polygon,
-)
-from ecoscope_workflows_ext_ste.tasks.spatial_operations import (
-    compute_view_state_from_gdf as compute_view_state_from_gdf,
-)
-from ecoscope_workflows_ext_ste.tasks.spatial_operations import (
-    envelope_gdf as envelope_gdf,
-)
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    add_mapped_column_value as add_mapped_column_value,
-)
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    add_new_column as add_new_column,
-)
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    add_rgba_from_hex as add_rgba_from_hex,
-)
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    add_status_color_columns as add_status_color_columns,
-)
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    column_first_unique_value as column_first_unique_value,
-)
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    concatenate_dataframes as concatenate_dataframes,
-)
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    convert_columns_to_string as convert_columns_to_string,
-)
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    round_off_values as round_off_values,
-)
-from ecoscope_workflows_ext_ste.tasks.transformation import safe_string as safe_string
-from ecoscope_workflows_ext_ste.tasks.transformation import (
-    subset_columns as subset_columns,
 )
 from ecoscope_workflows_ext_ste.tasks.transformation import (
     trajectory_segment_filter as trajectory_segment_filter,
@@ -329,7 +326,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     set_previous_period = (
-        task(flexible_previous_period)
+        task(get_previous_period)
         .validate()
         .set_task_instance_id("set_previous_period")
         .handle_errors()
@@ -515,6 +512,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            trajectory_segment_filter_overrides=None,
             relocations=annotate_day_night,
             trajectory_segment_filter=custom_trajs_filter,
             **(params.get("convert_to_trajectories") or {}),
@@ -664,6 +662,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            trajectory_segment_filter_overrides=None,
             relocations=annotate_prev_day_night,
             trajectory_segment_filter=custom_trajs_filter,
             **(params.get("convert_prev_to_trajectories") or {}),
@@ -801,6 +800,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            columns=None,
+            sanitize=False,
             df=rename_traj_cols,
             filetype="geoparquet",
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
@@ -824,6 +825,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            columns=None,
+            sanitize=False,
             df=rename_prev_traj_cols,
             filetype="geoparquet",
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
@@ -847,6 +850,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            columns=None,
+            sanitize=False,
             df=subject_reloc,
             filetype="geoparquet",
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
@@ -870,6 +875,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            columns=None,
+            sanitize=False,
             df=previous_relocs,
             filetype="geoparquet",
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
@@ -880,7 +887,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     create_current_duration_column = (
-        task(add_new_column)
+        task(assign_value)
         .validate()
         .set_task_instance_id("create_current_duration_column")
         .handle_errors()
@@ -895,14 +902,15 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .partial(
             df=rename_traj_cols,
             column_name="duration_status",
-            default_value="Current tracks",
+            value="Current tracks",
+            noop_if_column_exists=True,
             **(params.get("create_current_duration_column") or {}),
         )
         .call()
     )
 
     create_previous_duration_column = (
-        task(add_new_column)
+        task(assign_value)
         .validate()
         .set_task_instance_id("create_previous_duration_column")
         .handle_errors()
@@ -917,14 +925,15 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .partial(
             df=rename_prev_traj_cols,
             column_name="duration_status",
-            default_value="Previous tracks",
+            value="Previous tracks",
+            noop_if_column_exists=True,
             **(params.get("create_previous_duration_column") or {}),
         )
         .call()
     )
 
     merge_current_prev_trajs = (
-        task(concatenate_dataframes)
+        task(concat_dataframes)
         .validate()
         .set_task_instance_id("merge_current_prev_trajs")
         .handle_errors()
@@ -936,16 +945,9 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
-            list_df=[create_current_duration_column, create_previous_duration_column],
-            axis=0,
-            join="outer",
-            ignore_index=True,
-            keys=None,
-            levels=None,
-            names=None,
-            verify_integrity=False,
-            sort=True,
-            copy=None,
+            ensure_columns=None,
+            dfs=[create_current_duration_column, create_previous_duration_column],
+            reset_index=True,
             **(params.get("merge_current_prev_trajs") or {}),
         )
         .call()
@@ -997,7 +999,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     split_traj_by_group = (
-        task(filter_rows)
+        task(filter_df)
         .validate()
         .set_task_instance_id("split_traj_by_group")
         .handle_errors()
@@ -1010,6 +1012,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            values=None,
             column_name="duration_status",
             op="equal",
             value="Current tracks",
@@ -1020,7 +1023,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     unique_subject_name = (
-        task(column_first_unique_value)
+        task(get_first_column_value)
         .validate()
         .set_task_instance_id("unique_subject_name")
         .handle_errors()
@@ -1039,7 +1042,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     safe_subject_name = (
-        task(safe_string)
+        task(sanitize_string)
         .validate()
         .set_task_instance_id("safe_subject_name")
         .handle_errors()
@@ -1275,7 +1278,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     filter_movement_cols = (
-        task(subset_columns)
+        task(select_columns)
         .validate()
         .set_task_instance_id("filter_movement_cols")
         .handle_errors()
@@ -1294,8 +1297,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
                 "is_night",
                 "geometry",
             ],
-            exclude=None,
-            strict=False,
+            raise_on_missing=False,
             **(params.get("filter_movement_cols") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=sort_trajs_by_status)
@@ -1343,7 +1345,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     combined_ldx_movement_layers = (
-        task(combine_deckgl_map_layers)
+        task(combine_map_layers_pydeck)
         .validate()
         .set_task_instance_id("combined_ldx_movement_layers")
         .handle_errors()
@@ -1380,7 +1382,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     gdf_image_extent = (
-        task(compute_view_state_from_gdf)
+        task(view_state_from_gdf_pydeck)
         .validate()
         .set_task_instance_id("gdf_image_extent")
         .handle_errors()
@@ -1568,7 +1570,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     filter_speed_cols = (
-        task(subset_columns)
+        task(select_columns)
         .validate()
         .set_task_instance_id("filter_speed_cols")
         .handle_errors()
@@ -1589,8 +1591,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
                 "hex_color",
                 "speed_bins",
             ],
-            exclude=None,
-            strict=False,
+            raise_on_missing=False,
             **(params.get("filter_speed_cols") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=apply_speed_colormap)
@@ -1638,7 +1639,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     combined_ldx_speed_layers = (
-        task(combine_deckgl_map_layers)
+        task(combine_map_layers_pydeck)
         .validate()
         .set_task_instance_id("combined_ldx_speed_layers")
         .handle_errors()
@@ -1823,7 +1824,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     filter_day_night_cols = (
-        task(subset_columns)
+        task(select_columns)
         .validate()
         .set_task_instance_id("filter_day_night_cols")
         .handle_errors()
@@ -1837,8 +1838,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             columns=["dist_meters", "is_night", "day_night_colors", "geometry"],
-            exclude=None,
-            strict=False,
+            raise_on_missing=False,
             **(params.get("filter_day_night_cols") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=apply_day_night_colormap)
@@ -1886,7 +1886,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     combined_ldx_daynight_layers = (
-        task(combine_deckgl_map_layers)
+        task(combine_map_layers_pydeck)
         .validate()
         .set_task_instance_id("combined_ldx_daynight_layers")
         .handle_errors()
@@ -2105,6 +2105,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            columns=None,
+            sanitize=False,
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             filetype="geoparquet",
             **(params.get("persist_etd_gdf") or {}),
@@ -2173,6 +2175,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            drop_unlabelled=True,
             seasons_df=determine_seasonal_windows,
             **(params.get("add_season_labels") or {}),
         )
@@ -2245,6 +2248,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            columns=None,
+            sanitize=False,
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             filetype="geoparquet",
             **(params.get("persist_mcp_gdf") or {}),
@@ -2275,7 +2280,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     filter_etd_cols = (
-        task(subset_columns)
+        task(select_columns)
         .validate()
         .set_task_instance_id("filter_etd_cols")
         .handle_errors()
@@ -2289,8 +2294,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             columns=["etd_percentile_colors", "percentile", "area_sqkm", "geometry"],
-            exclude=None,
-            strict=False,
+            raise_on_missing=False,
             **(params.get("filter_etd_cols") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=apply_etd_colormap)
@@ -2341,7 +2345,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     filter_mcp_cols = (
-        task(subset_columns)
+        task(select_columns)
         .validate()
         .set_task_instance_id("filter_mcp_cols")
         .handle_errors()
@@ -2355,8 +2359,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             columns=["area_km2", "geometry"],
-            exclude=None,
-            strict=False,
+            raise_on_missing=False,
             **(params.get("filter_mcp_cols") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=reproject_mcp)
@@ -2423,7 +2426,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     combined_ldx_home_range_layers = (
-        task(combine_deckgl_map_layers)
+        task(combine_map_layers_pydeck)
         .validate()
         .set_task_instance_id("combined_ldx_home_range_layers")
         .handle_errors()
@@ -2700,7 +2703,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     filter_mean_speed_cols = (
-        task(subset_columns)
+        task(select_columns)
         .validate()
         .set_task_instance_id("filter_mean_speed_cols")
         .handle_errors()
@@ -2719,8 +2722,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
                 "speedraster_bins_colormap",
                 "geometry",
             ],
-            exclude=None,
-            strict=False,
+            raise_on_missing=False,
             **(params.get("filter_mean_speed_cols") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=format_speed_raster_labels)
@@ -2775,7 +2777,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     combined_ldx_speed_raster = (
-        task(combine_deckgl_map_layers)
+        task(combine_map_layers_pydeck)
         .validate()
         .set_task_instance_id("combined_ldx_speed_raster")
         .handle_errors()
@@ -2920,8 +2922,38 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    seasonal_home_range_args = (
+        task(set_home_range_args)
+        .validate()
+        .set_task_instance_id("seasonal_home_range_args")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+            ],
+            unpack_depth=1,
+        )
+        .partial(
+            args={
+                "crs": "EPSG:3857",
+                "grid_cell_size_settings": {
+                    "auto_scale_or_custom_cell_size": {
+                        "auto_scale_or_custom": "Auto-scale"
+                    }
+                },
+                "speed_settings": {"max_speed_factor": 1.05},
+                "expansion_factor_settings": {"expansion_factor": 1.3},
+                "percentiles": [99.9],
+            },
+            **(params.get("seasonal_home_range_args") or {}),
+        )
+        .call()
+    )
+
     seasonal_home_range = (
-        task(calculate_elliptical_time_density_grouped)
+        task(call_home_range_from_args)
         .validate()
         .set_task_instance_id("seasonal_home_range")
         .handle_errors()
@@ -2934,17 +2966,16 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            args=seasonal_home_range_args,
             groupby_cols=["season"],
-            percentiles=[99.9],
-            cell_size={"auto_scale_or_custom": "Auto-scale"},
             drop_null_groups=True,
             **(params.get("seasonal_home_range") or {}),
         )
-        .mapvalues(argnames=["gdf"], argvalues=add_season_labels)
+        .mapvalues(argnames=["trajectory_gdf"], argvalues=add_season_labels)
     )
 
     convert_season_to_string = (
-        task(convert_columns_to_string)
+        task(convert_column_values_to_string)
         .validate()
         .set_task_instance_id("convert_season_to_string")
         .handle_errors()
@@ -2956,7 +2987,11 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
-        .partial(columns=["season"], **(params.get("convert_season_to_string") or {}))
+        .partial(
+            skip_missing=False,
+            columns=["season"],
+            **(params.get("convert_season_to_string") or {}),
+        )
         .mapvalues(argnames=["df"], argvalues=seasonal_home_range)
     )
 
@@ -2993,6 +3028,8 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            columns=None,
+            sanitize=False,
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             filetype="geoparquet",
             **(params.get("persist_seasonal_etd_gdf") or {}),
@@ -3043,7 +3080,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     assign_season_colors = (
-        task(add_mapped_column_value)
+        task(map_values)
         .validate()
         .set_task_instance_id("assign_season_colors")
         .handle_errors()
@@ -3056,11 +3093,11 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
-            column="season",
-            new_column="season_hex",
-            default=None,
-            keep_unmapped=False,
-            mapping={"Dry": "#f57c00", "Wet": "#255084"},
+            replacement=None,
+            column_name="season",
+            output_column_name="season_hex",
+            missing_values="remove",
+            value_map={"Dry": "#f57c00", "Wet": "#255084"},
             **(params.get("assign_season_colors") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=sort_seasons)
@@ -3082,13 +3119,14 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .partial(
             column="season_hex",
             new_column="season_colors",
+            missing_hex="#808080",
             **(params.get("seasonal_hex_rgba") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=assign_season_colors)
     )
 
     filter_season_cols = (
-        task(subset_columns)
+        task(select_columns)
         .validate()
         .set_task_instance_id("filter_season_cols")
         .handle_errors()
@@ -3102,8 +3140,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             columns=["season_colors", "season", "geometry"],
-            exclude=None,
-            strict=False,
+            raise_on_missing=False,
             **(params.get("filter_season_cols") or {}),
         )
         .mapvalues(argnames=["df"], argvalues=seasonal_hex_rgba)
@@ -3154,7 +3191,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     combined_ldx_seasonal_hr_layers = (
-        task(combine_deckgl_map_layers)
+        task(combine_map_layers_pydeck)
         .validate()
         .set_task_instance_id("combined_ldx_seasonal_hr_layers")
         .handle_errors()
@@ -3469,7 +3506,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     subject_gender = (
-        task(column_first_unique_value)
+        task(get_first_column_value)
         .validate()
         .set_task_instance_id("subject_gender")
         .handle_errors()
@@ -3614,7 +3651,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     skip_movement_tracks_html = (
-        task(skip_file)
+        task(maybe_skip_file)
         .validate()
         .set_task_instance_id("skip_movement_tracks_html")
         .handle_errors()
@@ -3634,7 +3671,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     skip_speedmap_html = (
-        task(skip_file)
+        task(maybe_skip_file)
         .validate()
         .set_task_instance_id("skip_speedmap_html")
         .handle_errors()
@@ -3653,7 +3690,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     skip_day_night_html = (
-        task(skip_file)
+        task(maybe_skip_file)
         .validate()
         .set_task_instance_id("skip_day_night_html")
         .handle_errors()
@@ -3672,7 +3709,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     skip_homerange_html = (
-        task(skip_file)
+        task(maybe_skip_file)
         .validate()
         .set_task_instance_id("skip_homerange_html")
         .handle_errors()
@@ -3691,7 +3728,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     skip_mean_speed_raster_html = (
-        task(skip_file)
+        task(maybe_skip_file)
         .validate()
         .set_task_instance_id("skip_mean_speed_raster_html")
         .handle_errors()
@@ -3711,7 +3748,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     skip_seasonal_home_range_html = (
-        task(skip_file)
+        task(maybe_skip_file)
         .validate()
         .set_task_instance_id("skip_seasonal_home_range_html")
         .handle_errors()
@@ -3921,7 +3958,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     skip_logo_path = (
-        task(skip_file)
+        task(maybe_skip_file)
         .validate()
         .set_task_instance_id("skip_logo_path")
         .handle_errors()
@@ -3966,7 +4003,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     gate_cover_page_filename = (
-        task(skip_file)
+        task(maybe_skip_file)
         .validate()
         .set_task_instance_id("gate_cover_page_filename")
         .handle_errors()
@@ -4060,7 +4097,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     gate_mapbook_page_filename = (
-        task(skip_file)
+        task(maybe_skip_file)
         .validate()
         .set_task_instance_id("gate_mapbook_page_filename")
         .handle_errors()
@@ -4105,7 +4142,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
     )
 
     merge_mapbook_docs = (
-        task(merge_docx_documents)
+        task(combine_docx_files)
         .validate()
         .set_task_instance_id("merge_mapbook_docs")
         .handle_errors()
@@ -4117,11 +4154,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
-            cover_page_path=persist_cover_page,
+            restart_numbering=False,
+            master_file=persist_cover_page,
             output_dir=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             order_by="name",
-            filename="overall_report.docx",
-            context_page_items=persist_mapbook_page,
+            output_filename="overall_report.docx",
+            file_paths=persist_mapbook_page,
+            skip_missing=True,
             **(params.get("merge_mapbook_docs") or {}),
         )
         .call()

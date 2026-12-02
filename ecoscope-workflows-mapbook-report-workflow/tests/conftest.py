@@ -46,7 +46,7 @@ IO_TASKS_IMPORTABLE_REFERENCES = [
     "ecoscope_workflows_ext_ste.tasks.landdx.select_map_overlay",
     "ecoscope.platform.tasks.io.get_subjectgroup_observations",
     "ecoscope.platform.tasks.io.get_subjectgroup_observations",
-    "ecoscope_workflows_ext_ste.tasks.io.compute_seasons_from_ndvi",
+    "ecoscope_workflows_ext_custom.tasks.io.compute_seasons_from_ndvi",
 ]
 
 yaml = ruamel.yaml.YAML(typ="safe")
