@@ -1,15 +1,72 @@
-id: mapbook_report 
+id: mapbook_report
+
+metadata:
+  name: STE Mapbook
+  description: >-
+    Generates a multi-section mapbook for wildlife tracking data from EarthRanger,
+    producing six maps per subject (movement tracks against a previous period, speed,
+    day/night movement, home range, mean speed raster and seasonal home range) in a
+    Word mapbook and on an interactive dashboard.
+  maintainers:
+    - name: Tevin Temu
+      email: tevin@wildlifedynamics.com
+      role: owner
+    - name: Zakariya Husayn
+      email: zakariya@wildlifedynamics.com
+      role: reviewer
+  outputs:
+    - name: STE Mapbook Dashboard
+      type: dashboard
+      description: >-
+        Movement tracks, speed, day/night, home range, mean speed raster and seasonal
+        home range maps per subject, plus total MCP area, total grid area and sex
+        widgets.
+      indicators:
+        - name: Animal movement
+        - name: Home range
+    - name: Subject Maps
+      type: map
+      description: >-
+        Six maps per subject over LandDx protected areas or EarthRanger spatial feature groups:
+        tracks against a previous period, speed, day/night movement,
+        ETD and MCP home range, mean speed raster and wet/dry season home range.
+      indicators:
+        - name: Animal movement
+        - name: Home range
+    - name: Mapbook
+      type: file
+      description: >-
+        A Word mapbook with a cover page and one section per subject, also offered as
+        a dashboard download.
+      indicators:
+        - name: Animal movement
+        - name: Home range
+    - name: Mapbook Data
+      type: file
+      description: >-
+        Current- and previous-period relocations and trajectories and home range
+        polygons (GeoParquet).
+      indicators:
+        - name: Animal movement
+        - name: Home range
+  license: BSD-3-Clause
+  repository: https://github.com/wildlife-dynamics/ste-mapbook
+  documentation: https://github.com/wildlife-dynamics/ste-mapbook#readme
+  readme: README.md
+  keywords: [mapbook, elephants, movement, home-range, etd, seasons, save-the-elephants]
+  thumbnail: resources/thumbnail.png
+
 requirements:
   - name: ecoscope-platform
-    version: ==2.25.3
+    version: ==2.42.1
     channel: https://repo.prefix.dev/ecoscope-workflows/
 
   - name: ecoscope-workflows-ext-custom
-    version: "0.1.4.*"
+    version: "0.2.4.*"
     channel: https://repo.prefix.dev/ecoscope-workflows-custom/
 
   - name: ecoscope-workflows-ext-ste
-    version: "0.0.24.*"
+    version: "0.0.37.*"
     channel: https://repo.prefix.dev/ecoscope-workflows-custom/
 
   - name: pydeck
@@ -63,6 +120,13 @@ rjsf-overrides:
         title: "Auto (use average step distance)"
 
   $defs:
+    # Map Overlay, EarthRanger option: a drop-down of the chosen data source's spatial feature groups
+    ERSpatialFeatureGroupOverlayOption.properties.spatial_feature_groups.ecoscope:transform:
+      - transformer: EarthRangerEnumResolver
+        transformer_kws:
+          type: spatial_feature_group
+          depends_on: properties.er_client_name.properties.data_source.properties.name
+
     # Restrict category options to Subject Name, Subject Sex and Subject Subtype
     ValueGrouper.properties.index_name.oneOf:
       - const: subject_name
@@ -119,7 +183,9 @@ workflow:
   - name: Time Range
     id: time_range
     task: set_time_range
-
+    partial:
+      time_format: "%d %b %Y %H:%M:%S"
+      
   - name: Extract Timezone Selection
     id: get_timezone
     task: get_timezone_from_time_range
@@ -171,24 +237,30 @@ workflow:
     tasks: 
       - name: null
         id: set_previous_period
-        task: ecoscope_workflows_ext_ste.tasks.filter.flexible_previous_period
+        task: get_previous_period
         partial: 
           timerange: ${{ workflow.time_range.return }}
 
+  # LandDx protected areas, shipped with ext-ste
+  - name: Load LandDx layers
+    id: ldx_path
+    task: ecoscope_workflows_ext_ste.tasks.io.load_mapbook_file
+    partial:
+      filename: mapbook_ldx_layers.gpkg
+
   - title: Map Overlay
     type: task-group
-    description: "Choose the overlay to display on all maps: (a) LandDx — standard protected areas downloaded automatically; (b) EarthRanger Spatial Feature — fetch a named feature set from EarthRanger."
+    description: "Choose the overlay to display on all maps: LandDx (standard protected areas shipped with the workflow) or EarthRanger spatial feature groups from the selected data source."
     tasks:
       - name: null
         id: map_overlay
-        task: ecoscope_workflows_ext_ste.tasks.landdx.select_map_overlay # allow user to include multiple ER spatial features
+        task: ecoscope_workflows_ext_ste.tasks.landdx.select_map_overlay
+        partial:
+          client: ${{ workflow.er_client_name.return }}
+          ldx_path: ${{ workflow.ldx_path.return }}
         skipif:
           conditions:
             - never
-        partial:
-          client: ${{ workflow.er_client_name.return }}
-          output_dir: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
-          ldx_url: "https://www.dropbox.com/scl/fi/uitptfgxk4wnfcnv9k96a/mapbook_ldx_layers.gpkg?rlkey=xi2azbfzqix9udytv3smsf6eh&st=249w3d2x&dl=0"
 
   - name: Choose subject group to analyze 
     id: subject_observations 
@@ -254,6 +326,7 @@ workflow:
     id: convert_to_trajectories 
     task: relocations_to_trajectory 
     partial: 
+      trajectory_segment_filter_overrides: null
       relocations: ${{ workflow.annotate_day_night.return }}
       trajectory_segment_filter: ${{ workflow.custom_trajs_filter.return }}
 
@@ -324,6 +397,7 @@ workflow:
     id: convert_prev_to_trajectories 
     task: relocations_to_trajectory 
     partial: 
+      trajectory_segment_filter_overrides: null
       relocations: ${{ workflow.annotate_prev_day_night.return }}
       trajectory_segment_filter: ${{ workflow.custom_trajs_filter.return }}
 
@@ -390,6 +464,8 @@ workflow:
     id: persist_trajs_geoparquet
     task: persist_df
     partial:
+      columns: null
+      sanitize: false
       df: ${{ workflow.rename_traj_cols.return }}
       filetype: geoparquet
       root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
@@ -399,6 +475,8 @@ workflow:
     id: persist_prev_trajs_geoparquet
     task: persist_df
     partial:
+      columns: null
+      sanitize: false
       df: ${{ workflow.rename_prev_traj_cols.return }}
       filetype: geoparquet
       root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
@@ -408,6 +486,8 @@ workflow:
     id: persist_relocs_geoparquet
     task: persist_df
     partial:
+      columns: null
+      sanitize: false
       df: ${{ workflow.subject_reloc.return }}
       filetype: geoparquet
       root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
@@ -417,6 +497,8 @@ workflow:
     id: persist_prev_relocs_geoparquet
     task: persist_df
     partial:
+      columns: null
+      sanitize: false
       df: ${{ workflow.previous_relocs.return }}
       filetype: geoparquet
       root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
@@ -424,40 +506,34 @@ workflow:
 
   - name: Create column for current duration status 
     id: create_current_duration_column 
-    task:  ecoscope_workflows_ext_ste.tasks.transformation.add_new_column
+    task: assign_value
     partial:
       df: ${{ workflow.rename_traj_cols.return }}
       column_name: duration_status
-      default_value: Current tracks
+      value: Current tracks
+      noop_if_column_exists: true
     
   - name: Create column for previous duration status
     id: create_previous_duration_column 
-    task: ecoscope_workflows_ext_ste.tasks.transformation.add_new_column
+    task: assign_value
     partial:
       df: ${{ workflow.rename_prev_traj_cols.return }}
       column_name: duration_status
-      default_value: Previous tracks
+      value: Previous tracks
+      noop_if_column_exists: true
 
   - name: Concatenate current and previous trajectories
     id: merge_current_prev_trajs
-    task: ecoscope_workflows_ext_ste.tasks.transformation.concatenate_dataframes
+    task: concat_dataframes
     skipif:
       conditions:
         - never
     partial:
-      list_df:
+      ensure_columns: null
+      dfs:
         - ${{ workflow.create_current_duration_column.return }}
         - ${{ workflow.create_previous_duration_column.return }}
-      
-      axis: 0 
-      join: outer 
-      ignore_index: true 
-      keys: null 
-      levels: null 
-      names: null 
-      verify_integrity: false
-      sort: true 
-      copy: null 
+      reset_index: true
 
   - name: Add temporal index to combined trajectories
     id: add_temporal_index_to_comb_trajs
@@ -469,12 +545,28 @@ workflow:
       cast_to_datetime: true 
       format: mixed 
   
-  - name: Split trajectories by group 
-    id: split_traj_by_group 
+  - name: Split combined trajectories by group
+    id: split_comb_trajs
     task: split_groups
-    partial: 
-      df: ${{ workflow.create_current_duration_column.return }}
+    partial:
+      df: ${{ workflow.add_temporal_index_to_comb_trajs.return }}
       groupers: ${{ workflow.groupers.return }}
+
+  # Per-group current tracks, derived from the combined split so every per-subject
+  # chain shares the same group keys. A subject with only previous-period tracks
+  # gets an empty frame here and is skipped instead of breaking the groupbykey zips.
+  - name: Split current-period trajectories by group
+    id: split_traj_by_group
+    task: filter_df
+    partial:
+      values: null
+      column_name: duration_status
+      op: equal
+      value: Current tracks
+      reset_index: true
+    mapvalues:
+      argnames: df
+      argvalues: ${{ workflow.split_comb_trajs.return }}
 
   - title: Get subject name and use them to persist files with it 
     type: task-group
@@ -482,16 +574,18 @@ workflow:
     tasks:
       - name: Get first subject name for filenames
         id: unique_subject_name
-        task: column_first_unique_value
+        task: get_first_column_value
         partial:
           column_name: subject_name
         mapvalues:
           argnames: df
-          argvalues: ${{ workflow.split_traj_by_group.return }}
+          # Current and previous tracks together, so a subject tracked only in the
+          # previous period still gets its file names.
+          argvalues: ${{ workflow.split_comb_trajs.return }}
 
       - name: Safe-string subject name for filenames
         id: safe_subject_name
-        task: ecoscope_workflows_ext_ste.tasks.transformation.safe_string
+        task: sanitize_string
         mapvalues:
           argnames: value
           argvalues: ${{ workflow.unique_subject_name.return }}
@@ -586,25 +680,9 @@ workflow:
           argnames: prefix 
           argvalues: ${{ workflow.safe_subject_name.return }}
 
-      - name: Build mean speed raster filename
-        id: mean_speed_raster_filename
-        task: prefix_string_var
-        partial:
-          var: _mean_speed_raster
-        mapvalues:
-          argnames: prefix 
-          argvalues: ${{ workflow.safe_subject_name.return }}
-
-  - name: Split combined trajectories by group
-    id: split_comb_trajs 
-    task: split_groups
-    partial: 
-      df: ${{ workflow.add_temporal_index_to_comb_trajs.return }}
-      groupers: ${{ workflow.groupers.return }}
-
-  - name: Assign duration status colors 
+  - name: Assign duration status colors
     id: assign_duration_colors
-    task: ecoscope_workflows_ext_ste.tasks.transformation.add_status_color_columns
+    task: add_status_color_columns
     partial:
       hex_column: hex_color
       previous_color_hex: "#808080"
@@ -630,15 +708,14 @@ workflow:
 
   - name: Exclude unnecessary columns from movement gdf 
     id: filter_movement_cols 
-    task: subset_columns 
+    task: select_columns 
     partial: 
       columns: 
         - duration_status
         - duration_status_colors
         - is_night
         - geometry
-      exclude: null
-      strict: false
+      raise_on_missing: false
     mapvalues:
       argnames: df
       argvalues: ${{ workflow.sort_trajs_by_status.return }}
@@ -676,7 +753,7 @@ workflow:
 
   - name: Combine overlay layers and movement track layers
     id: combined_ldx_movement_layers
-    task: ecoscope_workflows_ext_ste.tasks.spatial_operations.combine_deckgl_map_layers
+    task: combine_map_layers_pydeck
     partial:
       static_layers: ${{ workflow.map_overlay.return }}
     mapvalues:
@@ -689,7 +766,7 @@ workflow:
     tasks:
       - name: null
         id: zoom_to_envelope 
-        task: ecoscope_workflows_ext_ste.tasks.spatial_operations.envelope_gdf
+        task: envelope_gdf
         # partial:
         #   expansion_factor: 1.05
         mapvalues: 
@@ -698,7 +775,7 @@ workflow:
   
       - name: Zoom view to gdf extent
         id: gdf_image_extent
-        task: ecoscope_workflows_ext_ste.tasks.spatial_operations.compute_view_state_from_gdf
+        task: view_state_from_gdf_pydeck
         partial:
           pitch: 0
           bearing: 0
@@ -712,9 +789,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.combined_ldx_movement_layers.return }}
@@ -742,9 +818,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.movement_filename.return }}
@@ -813,7 +888,7 @@ workflow:
 
   - name: Exclude unnecessary columns from speedmap gdf 
     id: filter_speed_cols 
-    task: subset_columns 
+    task: select_columns 
     partial: 
       columns: 
         - dist_meters
@@ -822,8 +897,7 @@ workflow:
         - speed_kmhr
         - hex_color
         - speed_bins
-      exclude: null
-      strict: false
+      raise_on_missing: false
     mapvalues:
       argnames: df
       argvalues: ${{ workflow.apply_speed_colormap.return }}  
@@ -861,7 +935,7 @@ workflow:
 
   - name: Combine overlay layers and speedmap layers
     id: combined_ldx_speed_layers
-    task: ecoscope_workflows_ext_ste.tasks.spatial_operations.combine_deckgl_map_layers
+    task: combine_map_layers_pydeck
     partial:
       static_layers: ${{ workflow.map_overlay.return }}
     mapvalues:
@@ -873,9 +947,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.combined_ldx_speed_layers.return }}
@@ -903,9 +976,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.speedmap_filename.return }}
@@ -970,15 +1042,14 @@ workflow:
 
   - name: Exclude unnecessary columns from day/night gdf 
     id: filter_day_night_cols 
-    task: subset_columns 
+    task: select_columns 
     partial: 
       columns: 
         - dist_meters
         - is_night
         - day_night_colors
         - geometry
-      exclude: null
-      strict: false
+      raise_on_missing: false
     mapvalues:
       argnames: df
       argvalues: ${{ workflow.apply_day_night_colormap.return }}
@@ -1017,7 +1088,7 @@ workflow:
 
   - name: Combine overlay layers and day/night layers
     id: combined_ldx_daynight_layers
-    task: ecoscope_workflows_ext_ste.tasks.spatial_operations.combine_deckgl_map_layers
+    task: combine_map_layers_pydeck
     partial:
       static_layers: ${{ workflow.map_overlay.return }}
     mapvalues:
@@ -1029,9 +1100,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.combined_ldx_daynight_layers.return }}
@@ -1059,9 +1129,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.dn_filename.return }}
@@ -1137,9 +1206,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.etd_filename.return }}
@@ -1149,6 +1217,8 @@ workflow:
     id: persist_etd_gdf
     task: persist_df
     partial:
+      columns: null
+      sanitize: false
       root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
       filetype: geoparquet
     mapvalues:
@@ -1157,41 +1227,38 @@ workflow:
         - df
       argvalues: ${{ workflow.etd_df.return }}
 
+  # Seasons are computed once per run, over one region covering every subject's
+  # current tracks, and the same windows are used for all subjects. This keeps
+  # Earth Engine requests independent of the number of subjects, and of whether
+  # a subject has a home range.
+  - name: Generate region covering all subjects
+    id: all_subjects_region
+    task: ecoscope_workflows_ext_ste.tasks.spatial_operations.compute_minimum_convex_polygon
+    partial:
+      gdf: ${{ workflow.rename_traj_cols.return }}
+      planar_crs: ESRI:53042
+
   - name: Determine seasonal windows 
     id: determine_seasonal_windows 
-    task: ecoscope_workflows_ext_ste.tasks.io.compute_seasons_from_ndvi
+    task: compute_seasons_from_ndvi
     partial: 
       client: ${{ workflow.gee_project_name.return }}
       time_range: ${{ workflow.time_range.return }}
+      roi: ${{ workflow.all_subjects_region.return }}
       img_collection: "MODIS/061/MCD43A4"
       nir_band: "Nadir_Reflectance_Band2"
       red_band: "Nadir_Reflectance_Band1"
       chunk_count: 5
-    mapvalues: 
-      argnames: roi 
-      argvalues: ${{ workflow.generate_etd.return }}
-
-  - name: Zip seasons with trajectories 
-    id: zip_etd_with_traj 
-    skipif:
-      conditions:
-        - any_dependency_skipped
-        - any_keyed_iterables_are_skips
-      unpack_depth: 1
-    task: groupbykey
-    partial:
-      iterables:
-        - ${{ workflow.determine_seasonal_windows.return }}
-        - ${{ workflow.split_traj_by_group.return }}
 
   - name: Generate season labels 
     id: add_season_labels 
     task: create_seasonal_labels 
+    partial:
+      drop_unlabelled: true
+      seasons_df: ${{ workflow.determine_seasonal_windows.return }}
     mapvalues: 
-      argnames: 
-        - seasons_df 
-        - trajectories 
-      argvalues: ${{ workflow.zip_etd_with_traj.return }}
+      argnames: trajectories
+      argvalues: ${{ workflow.split_traj_by_group.return }}
   
   - name: Generate MCP gdf from trajectories 
     id: generate_mcp 
@@ -1216,9 +1283,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.mcp_filename.return }}
@@ -1228,6 +1294,8 @@ workflow:
     id: persist_mcp_gdf
     task: persist_df
     partial:
+      columns: null
+      sanitize: false
       root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
       filetype: geoparquet
     mapvalues:
@@ -1249,15 +1317,14 @@ workflow:
 
   - name: Exclude unnecessary columns from etd gdf  
     id: filter_etd_cols 
-    task: subset_columns 
+    task: select_columns 
     partial: 
       columns: 
         - etd_percentile_colors
         - percentile
         - area_sqkm
         - geometry
-      exclude: null
-      strict: false
+      raise_on_missing: false
     mapvalues: 
       argnames: df
       argvalues: ${{ workflow.apply_etd_colormap.return }}
@@ -1299,13 +1366,12 @@ workflow:
 
   - name: Exclude unnecessary columns from mcp gdf  
     id: filter_mcp_cols 
-    task: subset_columns 
+    task: select_columns 
     partial: 
       columns: 
         - area_km2
         - geometry
-      exclude: null
-      strict: false
+      raise_on_missing: false
     mapvalues:
       argnames: df
       argvalues: ${{ workflow.reproject_mcp.return }}
@@ -1347,9 +1413,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.create_mcp_polygon_layer.return }}
@@ -1357,7 +1422,7 @@ workflow:
 
   - name: Combine overlay layers and home range layers
     id: combined_ldx_home_range_layers
-    task: ecoscope_workflows_ext_ste.tasks.spatial_operations.combine_deckgl_map_layers
+    task: combine_map_layers_pydeck
     partial:
       static_layers: ${{ workflow.map_overlay.return }}
     mapvalues:
@@ -1369,9 +1434,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.combined_ldx_home_range_layers.return }}
@@ -1399,9 +1463,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.hr_filename.return }}
@@ -1440,26 +1503,15 @@ workflow:
       widgets: ${{ workflow.create_home_range_widgets.return }}
 
 # 5. Mean Speed Raster
-  - name: Zip mean speed raster filename with gdf
-    id: zip_raster_filename_gdf
-    skipif:
-      conditions:
-        - any_dependency_skipped
-        - any_keyed_iterables_are_skips
-      unpack_depth: 1
-    task: groupbykey
-    partial:
-      iterables:
-        - ${{ workflow.mean_speed_raster_filename.return }}
-        - ${{ workflow.split_traj_by_group.return }}
-
+  # Built in memory and returned as raster-cell polygons; no GeoTIFF is written,
+  # so this works when results go to cloud storage (gs://).
   - title: Mean Speed Raster
     type: task-group
     description: Configure how the mean speed raster is generated from movement trajectories.
     tasks:
       - name: null
         id: generate_mean_speed_raster
-        task: ecoscope_workflows_ext_ste.tasks.results.generate_ecograph_raster
+        task: generate_ecograph_gdf
         partial:
           #step_length: 2000
           dist_col: dist_meters
@@ -1470,19 +1522,9 @@ workflow:
           tortuosity_length: 3
           resolution: null
           network_metric: null
-          output_dir: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
         mapvalues:
-          argnames:
-            - filename
-            - gdf
-          argvalues: ${{ workflow.zip_raster_filename_gdf.return }}
-
-  - name: Extract features from mean speed raster 
-    id: extract_speed_rasters 
-    task: ecoscope_workflows_ext_ste.tasks.io.raster_to_gdf
-    mapvalues: 
-      argnames: file_path 
-      argvalues: ${{ workflow.generate_mean_speed_raster.return }}
+          argnames: gdf
+          argvalues: ${{ workflow.split_traj_by_group.return }}
 
   - name: Sort speed features by value 
     id: sort_speed_features_by_value
@@ -1493,7 +1535,7 @@ workflow:
       ascending: true 
     mapvalues:
       argnames: df
-      argvalues: ${{ workflow.extract_speed_rasters.return }}
+      argvalues: ${{ workflow.generate_mean_speed_raster.return }}
 
   - name: Reproject mean speed raster features to wgs84 
     id: reproject_speed_raster 
@@ -1552,15 +1594,14 @@ workflow:
 
   - name: Exclude unnecessary columns from mean speed raster gdf
     id: filter_mean_speed_cols 
-    task: subset_columns 
+    task: select_columns 
     partial: 
       columns: 
         - value_bins
         - bins_formatted
         - speedraster_bins_colormap
         - geometry
-      exclude: null
-      strict: false
+      raise_on_missing: false
     mapvalues:
       argnames: df
       argvalues: ${{ workflow.format_speed_raster_labels.return }}
@@ -1602,7 +1643,7 @@ workflow:
 
   - name: Combine overlay layers and mean speed raster layer
     id: combined_ldx_speed_raster
-    task: ecoscope_workflows_ext_ste.tasks.spatial_operations.combine_deckgl_map_layers
+    task: combine_map_layers_pydeck
     partial:
       static_layers: ${{ workflow.map_overlay.return }}
     mapvalues:
@@ -1614,9 +1655,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.combined_ldx_speed_raster.return }}
@@ -1644,9 +1684,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.mr_filename.return }}
@@ -1685,25 +1724,42 @@ workflow:
       widgets: ${{ workflow.create_mean_speed_raster_widgets.return }}
 
   # 6. Seasons Home Range Map
-  - name: Calculate seasonal home range 
-    id: seasonal_home_range 
-    task: ecoscope_workflows_ext_ste.tasks.spatial_operations.calculate_elliptical_time_density_grouped
+  # The settings ext-ste's calculate_elliptical_time_density_grouped used: ETD with the
+  # core defaults (EPSG:3857, auto-scaled cells, speed factor 1.05, expansion 1.3), 99.9%.
+  - name: Seasonal home range settings
+    id: seasonal_home_range_args
+    task: set_home_range_args
     partial:
-      groupby_cols: 
-        - season 
-      percentiles: 
-      - 99.9 
-      cell_size: 
-        auto_scale_or_custom: Auto-scale #Customize 
+      args:
+        crs: EPSG:3857
+        grid_cell_size_settings:
+          auto_scale_or_custom_cell_size:
+            auto_scale_or_custom: Auto-scale
+        speed_settings:
+          max_speed_factor: 1.05
+        expansion_factor_settings:
+          expansion_factor: 1.3
+        percentiles:
+          - 99.9
+
+  # One home range per season within each subject (core groupby_cols, platform 2.42.1).
+  - name: Calculate seasonal home range
+    id: seasonal_home_range
+    task: call_home_range_from_args
+    partial:
+      args: ${{ workflow.seasonal_home_range_args.return }}
+      groupby_cols:
+        - season
       drop_null_groups: true
     mapvalues:
-      argnames: gdf
+      argnames: trajectory_gdf
       argvalues: ${{ workflow.add_season_labels.return }}
 
   - name: Convert season column to string 
     id: convert_season_to_string 
-    task: convert_columns_to_string
+    task: convert_column_values_to_string
     partial: 
+      skip_missing: false
       columns: 
         - season 
     mapvalues:
@@ -1715,9 +1771,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.seasonal_etd_filename.return }}
@@ -1727,6 +1782,8 @@ workflow:
     id: persist_seasonal_etd_gdf
     task: persist_df
     partial:
+      columns: null
+      sanitize: false
       root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
       filetype: geoparquet
     mapvalues:
@@ -1757,13 +1814,13 @@ workflow:
 
   - name: Map column values to assign colors to seasons 
     id: assign_season_colors 
-    task: add_mapped_column_value 
-    partial: 
-      column: season 
-      new_column: season_hex 
-      default: null 
-      keep_unmapped: false 
-      mapping: {
+    task: map_values
+    partial:
+      replacement: null
+      column_name: season
+      output_column_name: season_hex
+      missing_values: remove
+      value_map: {
         "Dry" : "#f57c00",
         "Wet" : "#255084" 
       }
@@ -1775,9 +1832,11 @@ workflow:
     id: seasonal_hex_rgba
     task: add_rgba_from_hex 
     partial: 
-      column: season_hex 
-      new_column: season_colors 
-    mapvalues: 
+      column: season_hex
+      new_column: season_colors
+      # Rows without a season colour were removed by the step above; grey just in case.
+      missing_hex: "#808080"
+    mapvalues:
       argnames: df 
       argvalues: ${{ workflow.assign_season_colors.return }}
 
@@ -1796,14 +1855,13 @@ workflow:
 
   - name: Exclude unnecessary columns from mean speed raster gdf
     id: filter_season_cols 
-    task: subset_columns 
+    task: select_columns 
     partial: 
       columns: 
         - season_colors
         - season
         - geometry
-      exclude: null
-      strict: false
+      raise_on_missing: false
     mapvalues:
       argnames: df
       argvalues: ${{ workflow.seasonal_hex_rgba.return }}
@@ -1844,7 +1902,7 @@ workflow:
 
   - name: Combine overlay layers and seasonal home range layers
     id: combined_ldx_seasonal_hr_layers
-    task: ecoscope_workflows_ext_ste.tasks.spatial_operations.combine_deckgl_map_layers
+    task: combine_map_layers_pydeck
     partial:
       static_layers: ${{ workflow.map_overlay.return }}
     mapvalues:
@@ -1856,9 +1914,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.combined_ldx_seasonal_hr_layers.return }}
@@ -1886,9 +1943,8 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_complete
     partial:
       iterables:
         - ${{ workflow.seasonal_hr_filename.return }}
@@ -2017,7 +2073,7 @@ workflow:
 
   - name: Determine subject gender 
     id: subject_gender
-    task: column_first_unique_value
+    task: get_first_column_value
     partial:
       column_name: subject_sex
     mapvalues:
@@ -2065,25 +2121,22 @@ workflow:
       df: ${{ workflow.rename_traj_cols.return }}
       column_name: subject_name
 
-  - title: Word Document Cover Page Logo
-    type: task-group
-    description: Download or fetch the logo to be used in the report cover page.
-    tasks:
-      - name: null
-        id: include_maps_toggle
-        task: skip_toggle
-        partial: 
-          enabled: True 
+  - name: Include maps in the Word document
+    id: include_maps_toggle
+    task: skip_toggle
+    partial:
+      enabled: True
 
-      - name: null
-        id: logo_path
-        task: get_file_path
-        partial:
-          output_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+  # Cover page logo: the Wildlife Dynamics logo shipped with ext-ste
+  - name: Load cover page logo
+    id: logo_path
+    task: ecoscope_workflows_ext_ste.tasks.io.load_mapbook_file
+    partial:
+      filename: wd-logo.png
 
   - name: Skip movement tracks html
     id: skip_movement_tracks_html
-    task: skip_file
+    task: maybe_skip_file
     partial:
       enabled: ${{ workflow.include_maps_toggle.return }}
     mapvalues:
@@ -2092,7 +2145,7 @@ workflow:
 
   - name: Skip speedmap html
     id: skip_speedmap_html
-    task: skip_file
+    task: maybe_skip_file
     partial:
       enabled: ${{ workflow.include_maps_toggle.return }}
     mapvalues:
@@ -2101,7 +2154,7 @@ workflow:
 
   - name: Skip day/night html
     id: skip_day_night_html
-    task: skip_file
+    task: maybe_skip_file
     partial:
       enabled: ${{ workflow.include_maps_toggle.return }}
     mapvalues:
@@ -2110,7 +2163,7 @@ workflow:
 
   - name: Skip homerange html
     id: skip_homerange_html
-    task: skip_file
+    task: maybe_skip_file
     partial:
       enabled: ${{ workflow.include_maps_toggle.return }}
     mapvalues:
@@ -2119,7 +2172,7 @@ workflow:
 
   - name: Skip mean speed raster html
     id: skip_mean_speed_raster_html
-    task: skip_file
+    task: maybe_skip_file
     partial:
       enabled: ${{ workflow.include_maps_toggle.return }}
     mapvalues:
@@ -2128,7 +2181,7 @@ workflow:
 
   - name: Skip seasonal home range html
     id: skip_seasonal_home_range_html
-    task: skip_file
+    task: maybe_skip_file
     partial:
       enabled: ${{ workflow.include_maps_toggle.return }}
     mapvalues:
@@ -2243,30 +2296,22 @@ workflow:
       argnames: html_path 
       argvalues: ${{ workflow.skip_seasonal_home_range_html.return }}
 
-  - name: Download mapbook cover page templates
+  - name: Load mapbook cover page template
     id: download_mapbook_cover_page
-    task: ecoscope_workflows_ext_ste.tasks.io.fetch_and_persist_file
+    task: ecoscope_workflows_ext_ste.tasks.io.load_mapbook_file
     partial:
-      url: https://www.dropbox.com/scl/fi/v2rbwywas1ag645qjptsk/mapbook_cover_page.docx?rlkey=pmpmkgjpjoc4i8ngt7qfipstz&st=xqplosdg&dl=0
-      output_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
-      overwrite_existing: false
-      unzip: false
-      retries: 2
+      filename: mapbook_cover_page.docx
 
-  # Download section templates
-  - name: Download mapbook section templates
+  # Section template, shipped with ext-ste
+  - name: Load mapbook section template
     id: download_sect_templates
-    task: ecoscope_workflows_ext_ste.tasks.io.fetch_and_persist_file
+    task: ecoscope_workflows_ext_ste.tasks.io.load_mapbook_file
     partial:
-      url: https://www.dropbox.com/scl/fi/2h1gakoqgtsxbw2axibmk/mapbook_grouper_template.docx?rlkey=3jz96yxacnotzrbx32v06jvj1&st=5kc9g34a&dl=0
-      output_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
-      overwrite_existing: false
-      unzip: false
-      retries: 2
+      filename: mapbook_grouper_template.docx
 
   - name: Skip logo path for cover page generation
     id: skip_logo_path
-    task: skip_file
+    task: maybe_skip_file
     partial:
       enabled: ${{ workflow.include_maps_toggle.return }}
       filename: ${{ workflow.logo_path.return }}
@@ -2284,7 +2329,7 @@ workflow:
 
   - name: Gate cover page filename on word doc toggle
     id: gate_cover_page_filename
-    task: skip_file
+    task: maybe_skip_file
     partial:
       filename: cover_page.docx
       enabled: ${{ workflow.include_maps_toggle.return }}
@@ -2307,23 +2352,34 @@ workflow:
     skipif:
       conditions:
         - any_dependency_skipped
-        - any_keyed_iterables_are_skips
       unpack_depth: 1
-    task: groupbykey
+    # Every subject gets a page; values it has no data for show as N/A.
+    task: ecoscope_workflows_ext_ste.tasks.skip.groupbykey_keep_skips
     partial: 
       iterables: 
-        - ${{ workflow.split_traj_by_group.return }} #df
+        - ${{ workflow.split_comb_trajs.return }} #df, only used for the subject name
         - ${{ workflow.coverage_grid_quantity.return }} # grid area
         - ${{ workflow.coverage_mcp_quantity.return }} # mcp area 
 
   - name: Create mapbook context 
     id: build_mapbook_context 
     task: create_mapbook_context 
+    # Runs with skipped areas or maps too: the task shows them as N/A.
+    skipif:
+      conditions:
+        - never
     partial: 
       current_period: ${{ workflow.time_range.return }}
       previous_period: ${{ workflow.set_previous_period.return }}
       period: ${{ workflow.round_report_duration.return }}
       root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+      map_files:
+        - ${{ workflow.movement_png.return }}
+        - ${{ workflow.speedmap_png.return }}
+        - ${{ workflow.day_night_png.return }}
+        - ${{ workflow.homerange_png.return }}
+        - ${{ workflow.mean_speed_raster_png.return }}
+        - ${{ workflow.seasonal_hr_png.return }}
     mapvalues:
       argnames: 
         - df
@@ -2333,7 +2389,7 @@ workflow:
 
   - name: Gate mapbook page filename on word doc toggle
     id: gate_mapbook_page_filename
-    task: skip_file
+    task: maybe_skip_file
     partial:
       filename: ""
       enabled: ${{ workflow.include_maps_toggle.return }}
@@ -2349,7 +2405,8 @@ workflow:
       template_path: ${{ workflow.download_sect_templates.return }}
       output_dir: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
       filename: ${{ workflow.gate_mapbook_page_filename.return }}
-      strict_images: true
+      # A subject's page is still written when some of its maps could not be drawn.
+      strict_images: false
       box_h_cm: 6.5
       box_w_cm: 11.11
     mapvalues:
@@ -2362,15 +2419,24 @@ workflow:
       conditions:
         - any_dependency_skipped
       unpack_depth: 1
-    task: merge_docx_documents
+    task: combine_docx_files
     partial:
-      cover_page_path: ${{ workflow.persist_cover_page.return }}
+      restart_numbering: false
+      master_file: ${{ workflow.persist_cover_page.return }}
       output_dir: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
       order_by: name
-      filename: overall_report.docx
-      context_page_items: ${{ workflow.persist_mapbook_page.return }}
+      output_filename: overall_report.docx
+      file_paths: ${{ workflow.persist_mapbook_page.return }}
+      skip_missing: true
 
-  - name: Mapbook dashboard 
+  - name: Report files
+    id: report_files
+    task: create_files_single_view
+    partial:
+      files:
+        - ${{ workflow.merge_mapbook_docs.return }}
+
+  - name: Mapbook dashboard
     id: mapbook_dashboard 
     task: gather_dashboard 
     partial: 
@@ -2385,7 +2451,8 @@ workflow:
         - ${{ workflow.merge_speedmap_widgets.return }} # speedmap 
         - ${{ workflow.merge_mean_speed_raster_widgets.return }} # speedraster widgets 
         - ${{ workflow.merge_day_night_widgets.return }} # day/night widgets 
-        - ${{ workflow.merge_seasonal_hr_widgets.return }} #seasons 
-      
+        - ${{ workflow.merge_seasonal_hr_widgets.return }} #seasons
+
       time_range: ${{ workflow.time_range.return }}
       groupers: ${{ workflow.groupers.return }}
+      files: ${{ workflow.report_files.return }}
