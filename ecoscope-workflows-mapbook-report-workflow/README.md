@@ -6,7 +6,7 @@
 ```yaml
 # fingerprint:
 artifacts_sha256_basic: 37ff090eb38484eae990542b16933400f254bde13895622726242ec15e16b16b
-artifacts_sha256_strict: 9cb959bd6ad26d1d9aeb1d00ba3891a394652570b5369fea67299d296e858241
+artifacts_sha256_strict: d30f020e9fc3f5498af34ca4b1ef98bd1b96a90201abcbf257c80f4dfb6a5e4d
 installed_requirements:
 - channel: https://repo.prefix.dev/ecoscope-workflows/
   name: ecoscope-platform
@@ -16,13 +16,13 @@ installed_requirements:
   version: {version: ==0.2.7}
 - channel: https://repo.prefix.dev/ecoscope-workflows-custom/
   name: ecoscope-workflows-ext-ste
-  version: {version: ==0.0.37}
+  version: {version: ==0.0.39}
 - channel: conda-forge
   name: pydeck
   version: {version: ==0.9.2}
 - channel: conda-forge
   name: opentelemetry-sdk
-  version: {version: ==1.45.3}
+  version: {version: ==1.46.1}
 params_sha256: a92b95f73143b442c48ac5a4d270e987ca372fe940af3afa048115b21bee758a
 spec_sha256: 886c265c55e26977987435bd47ed07a3398dcfa52e4fdef07c8f69a7a8c5ebcc
 
