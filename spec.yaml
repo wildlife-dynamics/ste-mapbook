@@ -55,6 +55,9 @@ metadata:
   readme: README.md
   keywords: [mapbook, elephants, movement, home-range, etd, seasons, save-the-elephants]
   thumbnail: resources/thumbnail.png
+  preview_images:
+    - resources/preview-overview.png
+    - resources/preview-seasons.png
 
 requirements:
   - name: ecoscope-platform
